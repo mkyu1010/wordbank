@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <h1>단어 편집</h1>
+  <form method="post" action="{{ url_for('word_edit', mid=w.id) }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>영어 단어 <input name="word" required maxlength="150" value="{{ w.word }}"></label>
+    <label>의미 <input name="meaning" required maxlength="500" value="{{ w.meaning }}"></label>
+    <div class="grid2 tight">
+      <label>품사
+        <select name="pos">
+          <option value="">-</option>
+          {% for p in pos_list %}<option value="{{ p }}" {% if w.pos == p %}selected{% endif %}>{{ pos_label[p] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>수준
+        <select name="level">{% for n in [1,2,3,4,5] %}<option value="{{ n }}" {% if w.level == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+      </label>
+    </div>
+    <label>예문 <input name="example" maxlength="500" value="{{ w.example }}"></label>
+    <label>예문 해석 <input name="translation" maxlength="500" value="{{ w.translation }}"></label>
+    <label>분류 <input name="category" list="cats" maxlength="80" value="{{ w.category }}"></label>
+    <button type="submit">저장</button>
+    <a class="button secondary" href="{{ url_for('books') }}">취소</a>
+  </form>
+  <datalist id="cats">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+</section>
+{% endblock %}

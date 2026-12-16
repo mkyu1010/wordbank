@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <p><a href="{{ url_for('books') }}">단어장</a> / <a href="{{ url_for('history') }}">학습 기록</a></p>
+  <h1 class="word">{{ w.word }}</h1>
+  <p><b>{{ w.meaning }}</b> {% if pos %}<small class="muted">· {{ pos }}</small>{% endif %}</p>
+  {% if w.example %}<p>{{ w.example }}</p>{% endif %}
+  {% if w.translation %}<p class="muted">{{ w.translation }}</p>{% endif %}
+  {% if w.sense_note %}<p class="note">{{ w.sense_note }}</p>{% endif %}
+  {% if w.mnemonic %}<details open><summary>연상 암기</summary><p>{{ w.mnemonic }}</p></details>{% endif %}
+  {% if senses %}
+  <details open><summary>다른 의미</summary>{% for s in senses %}<p><b>{{ s.meaning }}</b> — {{ s.example }}{% if s.translation %} ({{ s.translation }}){% endif %}</p>{% endfor %}</details>
+  {% endif %}
+  {% if syn %}
+  <details><summary>유의어 뉘앙스</summary>{% for s in syn %}<p><b>{{ s.word }}</b> · {{ s.meaning }}{% if s.sense_note %} — {{ s.sense_note }}{% endif %}</p>{% endfor %}</details>
+  {% endif %}
+  {% if conf %}
+  <details><summary>혼동 어휘</summary>{% for c in conf %}<p><b>{{ c.word }}</b> · {{ c.meaning }}{% if c.note %} — {{ c.note }}{% endif %}</p>{% endfor %}</details>
+  {% endif %}
+  <p class="muted">상태: {% if prog %}학습 기록 있음 (실패 횟수 {{ prog.failures }}){% else %}학습 전{% endif %}</p>
+</section>
+
+<section>
+  <h2>평가 기록</h2>
+  {% if logs %}
+  <table>
+    <tr><th>날짜</th><th>구분</th><th>평가</th><th>수정</th></tr>
+    {% for r in logs %}
+    <tr>
+      <td>{{ r.day }}</td>
+      <td>{{ '재학습' if r.kind == 'relearn' else '학습' }}</td>
+      <td>{{ labels[r.g] }}</td>
+      <td>{% if r.edited %}수정됨{% endif %}{% if r.editable %} <a href="{{ url_for('edit_log', lid=r.id) }}">수정</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">평가 기록이 없습니다.</p>{% endif %}
+</section>
+{% endblock %}

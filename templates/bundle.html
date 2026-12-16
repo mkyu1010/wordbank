@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <div class="row between"><h2>신규 단어 묶음 ({{ words|length }}개)</h2><small>{{ done_count }} / {{ total }}</small></div>
+  <progress max="{{ total or 1 }}" value="{{ done_count }}"></progress>
+  <p class="muted">아래 단어를 먼저 읽고, 인출 연습에서 뜻을 떠올려 보세요.</p>
+  {% for w in words %}
+  <article class="bundle-card">
+    <h3 class="word small-word">{{ w.word }}</h3>
+    <p><b>{{ w.meaning }}</b></p>
+    {% if w.example %}<p>{{ w.example }}</p>{% endif %}
+    {% if w.translation %}<p class="muted">{{ w.translation }}</p>{% endif %}
+    {% if w.sense_note %}<p class="note">{{ w.sense_note }}</p>{% endif %}
+  </article>
+  {% endfor %}
+  <form method="post" action="{{ url_for('bundle_start', no=bundle) }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button type="submit">인출 연습 시작</button>
+  </form>
+  <p class="foot"><a href="{{ url_for('home') }}">학습 종료</a></p>
+</section>
+{% endblock %}

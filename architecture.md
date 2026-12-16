@@ -1,15 +1,59 @@
-# WordBank — Architecture
+# 아키텍처
 
-## 요청
-사용자가 제공한 WordBank_v0.1 소스(Flask + SQLite MVP)를 **한 줄도 수정하지 않고** 웹에 배포한다.
+## 전체 구조
 
-## 구성
-- 애플리케이션: 원본 그대로의 `app.py`, `database.py`, `algorithms/`, `templates/`, `static/`, `data/starter.csv`.
-  파일은 `diff -r`로 원본 zip과 동일함을 확인한다.
-- `wsgi.py`: 원본 앱을 import하는 얇은 배포 래퍼. 세션 쿠키를 `SameSite=None; Secure`로 설정(Manus Preview의 크로스 사이트 iframe 및 HTTPS 배포 사이트에서 로그인 유지), `/manus-routes.json` 라우트 매니페스트 제공, `0.0.0.0:$PORT`로 실행.
-- 개발 서버: `python wsgi.py` (runtime port 3000, platform dev-commands로 관리).
-- 배포: `Dockerfile` (python:3.12-slim + Flask + gunicorn, worker 1 / threads 8 / timeout 0), healthPath `/auth` (비로그인 200 응답).
-- 데이터: 앱이 실행 시 `data/wordbank.sqlite3`와 `data/.secret`를 생성 (git에는 포함하지 않음). 원본 코드 그대로이므로 DB는 컨테이너 파일 시스템에 저장된다.
+```
+브라우저(PC / 아이패드)
+   |  HTTPS, 세션 쿠키(서명, HttpOnly, Secure)
+   v
+[Docker 컨테이너]  gunicorn (1 worker, 8 threads)  ->  Flask 앱 (wsgi:app)
+   |                                                   |-- 세션/CSRF 검증, 권한 검증
+   |                                                   |-- 화면 렌더링(서버 측 Jinja2 템플릿)
+   |                                                   |-- 알고리즘(FSRS-6, 보정, 학습량 산정)
+   v
+[관리형 MySQL 호환 DB (TiDB)]  -- 연결 풀, 요청 단위 커밋
+```
 
-## 디자인
-원본 `static/style.css`와 템플릿을 그대로 사용한다. 디자인 변경 없음.
+사용자 데이터는 컨테이너 파일 시스템이나 프로세스 메모리에 저장하지 않습니다. 컨테이너를 새로 배포해도 데이터는 DB에 있으므로 유지됩니다. 세션 서명 키도 DB(`meta` 테이블)에 저장해 여러 인스턴스가 있어도 같은 세션을 검증할 수 있습니다.
+
+## 요청 흐름
+
+1. `guard`(before_request): DB 연결 확보 → POST면 CSRF 토큰 검증 → 세션에서 사용자 조회 → 미로그인 시 `/auth`로, 진단 미완료 사용자는 `/diagnosis`로 이동.
+2. 라우트 함수: 쿼리 또는 변경 → `commit()`.
+3. `teardown_request`: 연결 반환(롤백 후 풀로).
+4. `after_request`: 보안 헤더, 로그인 사용자 응답의 `Cache-Control: no-store`.
+
+## 학습 처리
+
+평가(POST `/learn/<id>`)는 다음 순서로 처리합니다.
+
+1. 해당 의미가 오늘 계획에 있는지, 사용자가 접근할 수 있는지 확인.
+2. `progress` 행을 `SELECT ... FOR UPDATE`로 잠그고 같은 날 같은 종류의 기록이 있는지 확인(있으면 중복 기록을 만들지 않고 안내).
+3. `review()`가 이전 상태로부터 FSRS-6 안정성·난이도를 계산하고 인출 시간 보정 계수를 곱해 다음 간격을 산출.
+4. `progress`를 갱신하고 `logs`에 평가 기록과 이전 상태 스냅샷을 저장.
+5. 커밋. 동시에 두 기기에서 같은 단어를 평가해도 `logs`의 `(user, meaning, kind, day)` 유일 키와 잠금으로 한 건만 남습니다.
+
+평가 수정은 마지막 평가에만 허용하고, 저장된 이전 상태 스냅샷부터 다시 계산해 같은 날 중복을 만들지 않습니다.
+
+## 모듈 경계
+
+| 모듈 | 책임 |
+| --- | --- |
+| `algorithms/fsrs.py` | 순수 함수. DB나 Flask에 의존하지 않음. 공식 FSRS-6 수식 |
+| `algorithms/review.py` | 평가 한 건의 상태 전이, 인출 시간 보정 |
+| `algorithms/plan.py` | 복습·재학습·신규 순서와 학습량 산정(순수 함수) |
+| `database.py` | 연결 풀, 스키마, 시드 |
+| `app.py` | HTTP 계층, 인증, CSRF, 권한, 화면 |
+
+알고리즘 모듈이 순수 함수라서 DB 없이 단위 테스트할 수 있습니다.
+
+## 보안 경계
+
+- 인증: 세션 쿠키에 사용자 ID 저장(서명 키는 서버 비밀). 로그인 실패 횟수는 DB에 기록.
+- 인가: 단어장·단어·평가 기록 접근 시 소유자 ID를 확인하고, 다른 사용자의 리소스는 404로 응답(존재 여부 비노출).
+- 입력 검증: 모든 POST에 CSRF 토큰, 업로드 크기 2MB, CSV 1,000행, 필드 길이 제한, 평가값 범위 검사.
+- 전송: HTTPS(플랫폼), Secure 쿠키, HSTS, CSP, `X-Content-Type-Options`, `Referrer-Policy`.
+
+## 확장 시 고려
+
+워커를 여러 개 띄워도 세션 비밀키는 DB에서 읽으므로 동작합니다. 다만 `FOR UPDATE`가 TiDB 트랜잭션 제약에 걸리면 단일 워커 유지가 안전합니다. DB가 여러 인스턴스에 걸쳐 커지면 인출 테스트의 세션 저장을 DB로 옮길 수 있습니다(현재는 쿠키, 12개 이하 ID라 크기 문제 없음).

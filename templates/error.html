@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <h1>오류 {{ code }}</h1>
+  <p>{{ message }}</p>
+  <p><a class="button" href="{{ url_for('home') if g.user else url_for('auth') }}">돌아가기</a></p>
+</section>
+{% endblock %}

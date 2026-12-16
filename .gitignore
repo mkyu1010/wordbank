@@ -1,5 +1,10 @@
 __pycache__/
 *.pyc
-data/wordbank.sqlite3
-data/wordbank.sqlite3-journal
+.pytest_cache/
+.env
+.env.*
+!.env.example
+backups/
 data/.secret
+data/*.sqlite3
+*.zip

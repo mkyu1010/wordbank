@@ -1,1 +1,72 @@
-{% extends 'base.html' %}{% block content %}<section class="study">{% if result %}<h1>진단 결과</h1><p>추정 단계: {{result.level}} / 5</p><p>정답 {{result.correct}} / {{result.seen|length}}</p><p>소규모 자체 단어 목록에 기반한 참고용 결과입니다.</p><a href="/">돌아가기</a>{% else %}<small>진단 {{state.seen|length+1}} / 10</small><h1>{{word.word}}</h1><form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="mid" value="{{word.id}}"><input name="answer" placeholder="한국어 뜻 입력"><button>제출</button></form><p>현재는 등록된 뜻과 정확히 일치하는 답만 정답으로 인정합니다.</p>{% endif %}</section>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <div class="row between">
+    <h2>초기 진단 · {{ labels[cur.domain] }}</h2>
+    <strong id="total"></strong>
+  </div>
+  <progress max="{{ total_q }}" value="{{ done_count }}"></progress>
+  <small>{{ done_count }} / {{ total_q }} · 문항 남은 시간 <span id="clock"></span></small>
+  <hr>
+  {% if cur.type == 'meaning' %}
+    <p class="muted">뜻을 고르세요.</p>
+    <h1 class="word">{{ word.word }}</h1>
+  {% elif cur.type == 'sense' %}
+    <p class="muted">문장에서 표시된 단어의 뜻을 고르세요.</p>
+    <p class="sentence">{{ prompt.sentence|safe }}</p>
+  {% elif cur.type == 'word' %}
+    <p class="muted">뜻: <b>{{ word.meaning }}</b></p>
+    <p class="muted">빈칸에 들어갈 단어를 고르세요.</p>
+    <p class="sentence">{{ prompt.sentence|safe }}</p>
+  {% elif cur.type == 'spelling' %}
+    <p class="muted">뜻: <b>{{ word.meaning }}</b></p>
+    <p class="muted">올바른 철자를 고르세요.</p>
+    <p class="sentence">{{ prompt.sentence|safe }}</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('diagnosis') }}" id="diag">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <input type="hidden" name="mid" value="{{ word.id }}">
+    <input type="hidden" name="ans" id="ans" value="-1">
+    <div class="options">
+      {% for o in opts %}
+      <button type="button" class="option" data-ans="{{ o.value }}"><kbd>{{ loop.index }}</kbd> {{ o.label }}</button>
+      {% endfor %}
+    </div>
+    <div class="row">
+      <button type="submit" id="go">제출</button>
+      <button type="submit" class="secondary" id="skip">모르겠음</button>
+      <small class="muted">숫자 1~4 선택 · Enter 제출</small>
+    </div>
+  </form>
+</section>
+<script>
+(() => {
+  const form = document.querySelector('#diag');
+  const ans = document.querySelector('#ans');
+  const limit = {{ remaining_q|tojson }}, total = {{ remaining_total|tojson }};
+  const start = performance.now();
+  let submitted = false;
+  const opts = [...document.querySelectorAll('.option')];
+  opts.forEach(b => b.addEventListener('click', () => {
+    opts.forEach(x => x.classList.toggle('selected', x === b));
+    ans.value = b.dataset.ans;
+  }));
+  function tick() {
+    if (submitted) return;
+    const elapsed = (performance.now() - start) / 1000;
+    const t = Math.max(0, Math.ceil(total - elapsed));
+    document.querySelector('#total').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    document.querySelector('#clock').textContent = Math.max(0, Math.ceil(limit - elapsed)) + '초';
+    if (elapsed >= limit) { submitted = true; form.submit(); return; }
+    requestAnimationFrame(tick);
+  }
+  tick();
+  document.querySelector('#skip').addEventListener('click', () => { ans.value = '-1'; });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, textarea')) return;
+    if (/^[1-4]$/.test(e.key) && opts[e.key - 1]) { e.preventDefault(); opts[e.key - 1].click(); }
+    if (e.key === 'Enter' && !e.target.matches('button')) { e.preventDefault(); if (!submitted) { submitted = true; form.submit(); } }
+  });
+})();
+</script>
+{% endblock %}

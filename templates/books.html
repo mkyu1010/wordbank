@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <h1>단어장</h1>
+  <form method="post" action="{{ url_for('books') }}" class="inline-form">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label class="compact">새 단어장 이름 <input name="name" required maxlength="80" placeholder="단어장 이름"></label>
+    <button type="submit">생성</button>
+  </form>
+</section>
+
+{% if books %}
+<section>
+  <h2>내 단어장</h2>
+  {% for b in books %}
+  <details class="book" {% if loop.first %}open{% endif %}>
+    <summary><b>{{ b.name }}</b> <small class="muted">({{ items.get(b.id, [])|length }}개)</small></summary>
+    <div class="book-tools">
+      <form method="post" action="{{ url_for('book_rename', bid=b.id) }}" class="inline-form">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <input name="name" value="{{ b.name }}" required maxlength="80" aria-label="단어장 이름 수정">
+        <button type="submit" class="secondary">이름 수정</button>
+      </form>
+      <form method="post" action="{{ url_for('book_delete', bid=b.id) }}" onsubmit="return confirm('이 단어장을 삭제할까요? 단어장 안의 단어는 학습 기록이 유지됩니다.');">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button type="submit" class="danger">단어장 삭제</button>
+      </form>
+    </div>
+    {% if items.get(b.id) %}
+    <table>
+      <tr><th>단어</th><th>의미</th><th>분류</th><th>예문</th><th></th></tr>
+      {% for w in items[b.id] %}
+      <tr>
+        <td><a href="{{ url_for('word', mid=w.id) }}">{{ w.word }}</a></td>
+        <td>{{ w.meaning }}</td>
+        <td>{{ w.category }}</td>
+        <td class="small">{{ w.example }}</td>
+        <td><form method="post" action="{{ url_for('book_remove', bid=b.id, mid=w.id) }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button type="submit" class="link">제거</button></form></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">단어가 없습니다.</p>{% endif %}
+    <div class="grid2">
+      <form method="post" action="{{ url_for('book_add', bid=b.id) }}">
+        <h3>단어 추가</h3>
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <label>영어 단어 <input name="word" required maxlength="150"></label>
+        <label>의미 <input name="meaning" required maxlength="500"></label>
+        <div class="grid2 tight">
+          <label>품사
+            <select name="pos"><option value="">-</option>{% for p in pos_list %}<option value="{{ p }}">{{ pos_label[p] }}</option>{% endfor %}</select>
+          </label>
+          <label>수준
+            <select name="level">{% for n in [1,2,3,4,5] %}<option value="{{ n }}" {% if n == 3 %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+          </label>
+        </div>
+        <label>예문 <input name="example" maxlength="500"></label>
+        <label>예문 해석 <input name="translation" maxlength="500"></label>
+        <label>분류 <input name="category" list="cats" maxlength="80"></label>
+        <button type="submit">추가</button>
+      </form>
+      <form method="post" action="{{ url_for('book_import', bid=b.id) }}" enctype="multipart/form-data">
+        <h3>CSV 일괄 가져오기</h3>
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <p class="muted">헤더: word, meaning, example, translation, category, pos, level (최대 1,000행, UTF-8)</p>
+        <label>CSV 파일 <input type="file" name="csv" accept=".csv,text/csv" required></label>
+        <button type="submit">가져오기</button>
+      </form>
+    </div>
+  </details>
+  {% endfor %}
+  <datalist id="cats">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+</section>
+{% else %}
+<section><p class="muted">아직 단어장이 없습니다.</p></section>
+{% endif %}
+
+<section>
+  <h2>내가 추가한 단어</h2>
+  {% if own %}
+  <table>
+    <tr><th>단어</th><th>의미</th><th>분류</th><th>예문</th><th></th></tr>
+    {% for w in own %}
+    <tr>
+      <td>{{ w.word }}</td><td>{{ w.meaning }}</td><td>{{ w.category }}</td><td class="small">{{ w.example }}</td>
+      <td class="actions">
+        <a class="button secondary small-btn" href="{{ url_for('word_edit', mid=w.id) }}">편집</a>
+        <form method="post" action="{{ url_for('word_delete', mid=w.id) }}" onsubmit="return confirm('이 단어와 해당 학습 기록을 삭제할까요?');">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <button type="submit" class="danger small-btn">삭제</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">추가한 단어가 없습니다.</p>{% endif %}
+  <p class="hint"><small>기본 어휘(단어은행 제공)는 편집·삭제할 수 없고, 단어장에서 제거만 가능합니다.</small></p>
+</section>
+<script>
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.target.matches('input, textarea, select')) {
+    const i = document.querySelector('input[name=name]');
+    if (i) { e.preventDefault(); i.focus(); }
+  }
+});
+</script>
+{% endblock %}

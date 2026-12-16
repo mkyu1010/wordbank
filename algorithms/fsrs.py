@@ -15,7 +15,7 @@ def update_stability(d,s,t,g):
     grade(g); r=retrievability(t,s)
     if not 1<=d<=10: raise ValueError('Invalid difficulty')
     if t<1:
-        k=math.exp(W[17]*(g-3+W[18]))*s**(-W[19]); n=s*(max(1,k) if g>=3 else k)
+        k=math.exp(W[17]*(g-3+W[18]))*s**(-W[19]); n=s*(max(1,k) if g>=2 else k)
     elif g==1:
         n=min(W[11]*d**(-W[12])*((s+1)**W[13]-1)*math.exp(W[14]*(1-r)),s/math.exp(W[17]*W[18]))
     else:
@@ -24,7 +24,7 @@ def update_stability(d,s,t,g):
 def update_difficulty(d,g):
     grade(g)
     if not 1<=d<=10: raise ValueError('Invalid difficulty')
-    return clamp(W[7]*initial_difficulty(4)+(1-W[7])*(d-W[6]*(g-3)*(10-d)/9))
+    return clamp(W[7]*(W[4]-math.exp(3*W[5])+1)+(1-W[7])*(d-W[6]*(g-3)*(10-d)/9))
 def next_interval(s,p=.9):
     if not math.isfinite(s) or s<=0 or not 0<p<1: raise ValueError('Invalid interval')
     return s/F*(p**(-1/W[20])-1)

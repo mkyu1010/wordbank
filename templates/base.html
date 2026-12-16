@@ -1,1 +1,38 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WordBank | 단어은행</title><link rel="stylesheet" href="{{url_for('static',filename='style.css')}}"><body><header><a href="/">WordBank <small>단어은행</small></a>{% if session.uid %}<nav><a href="/">대시보드</a><a href="/learn">학습</a><a href="/diagnosis">진단</a><form action="/logout" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>로그아웃</button></form></nav>{% endif %}</header><main>{% for m in get_flashed_messages() %}<p class="notice">{{m}}</p>{% endfor %}{% block content %}{% endblock %}</main></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>단어은행 | WordBank</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="{{ url_for('home') if g.user else url_for('auth') }}">단어은행 <span>WordBank</span></a>
+    {% if g.user and g.user.level is not none %}
+    <nav aria-label="주요 메뉴">
+      <a href="{{ url_for('home') }}">오늘의 학습</a>
+      <a href="{{ url_for('books') }}">단어장</a>
+      <a href="{{ url_for('history') }}">학습 기록</a>
+      <a href="{{ url_for('test_start') }}">인출 테스트</a>
+      <a href="{{ url_for('weak') }}">취약 단어</a>
+      <form action="{{ url_for('logout') }}" method="post" class="inline">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button class="link" type="submit">로그아웃</button>
+      </form>
+    </nav>
+    {% elif g.user %}
+    <nav><form action="{{ url_for('logout') }}" method="post" class="inline"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="link" type="submit">로그아웃</button></form></nav>
+    {% endif %}
+  </div>
+</header>
+<main class="wrap">
+  {% for m in get_flashed_messages() %}<p class="notice" role="status">{{ m }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap foot"><small>단어은행 | WordBank</small></footer>
+</body>
+</html>

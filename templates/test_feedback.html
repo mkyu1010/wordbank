@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <div class="row between"><h2>{% if ok %}정답{% else %}오답{% endif %}</h2><small>{{ n }} / {{ total }}</small></div>
+  <h1 class="word">{{ w.word }}</h1>
+  <p>내 답: <b>{{ given or '(입력 없음)' }}</b></p>
+  <p>정답: <b>{{ w.meaning }}</b></p>
+  {% if w.example %}<p>{{ w.example }}</p>{% endif %}
+  {% if w.translation %}<p class="muted">{{ w.translation }}</p>{% endif %}
+  <a class="button" href="{{ url_for('test_q') }}">{% if n >= total %}결과 보기{% else %}다음 문제{% endif %}</a>
+</section>
+{% endblock %}

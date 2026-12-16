@@ -1,1 +1,104 @@
-{% extends 'base.html' %}{% block content %}<section class="study"><small>{{word.category}} · 의미별 학습</small><h1>{{word.word}}</h1><p>뜻을 떠올린 후 정답을 확인하세요.</p><button id="reveal">정답 확인</button><div id="answer" hidden><h2>{{word.meaning}}</h2><p>{{word.example}}</p>{% if similar %}<p>철자 유사 단어: {{similar|join(', ')}}</p>{% endif %}{% if mnemonic %}<p>연상 암기 추천: 단어의 소리나 철자와 뜻을 연결하는 장면을 직접 만들어 보세요.</p>{% endif %}<form method="post" action="/learn/{{word.id}}"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="seconds" id="seconds"><div class="grades">{% for i,n in [(1,'다시'),(2,'어려움'),(3,'보통'),(4,'쉬움')] %}<button name="grade" value="{{i}}">{{n}}</button>{% endfor %}</div></form></div></section><script>const start=performance.now();let interrupted=false;document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupted=true});document.getElementById('reveal').onclick=()=>{document.getElementById('seconds').value=interrupted?0:(performance.now()-start)/1000;document.getElementById('answer').hidden=false;document.getElementById('reveal').hidden=true};</script>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <div class="row between">
+    <small>{{ item.type }}{% if word.category %} · {{ word.category }}{% endif %}</small>
+    <small>{{ done_count }} / {{ total }}</small>
+  </div>
+  <progress max="{{ total or 1 }}" value="{{ done_count }}"></progress>
+
+  <h1 class="word">{{ word.word }}</h1>
+  {% if word.pos %}<p class="muted">{{ pos_label.get(word.pos, word.pos) }}</p>{% endif %}
+
+  {% if prog is none %}
+  <div id="preview" class="card-answer">
+    <h2>{{ word.meaning }}</h2>
+    {% if word.example %}<p>{{ word.example }}</p>{% endif %}
+    {% if word.translation %}<p class="muted">{{ word.translation }}</p>{% endif %}
+    {% if word.sense_note %}<p class="note">{{ word.sense_note }}</p>{% endif %}
+  </div>
+  <button id="practice" type="button">인출 연습</button>
+  {% endif %}
+
+  <button id="reveal" type="button" {% if prog is none %}hidden{% endif %}>정답 확인</button>
+
+  <div id="answer" hidden>
+    <h2>{{ word.meaning }}</h2>
+    {% if word.example %}<p>{{ word.example }}</p>{% endif %}
+    {% if word.translation %}<p class="muted">{{ word.translation }}</p>{% endif %}
+    {% if word.sense_note %}<p class="note">{{ word.sense_note }}</p>{% endif %}
+    {% if related %}
+    <details><summary>관련 의미 및 어휘</summary>
+      {% for r in related %}<p><b>{{ r.word }}</b> · {{ r.meaning }}{% if r.sense_note %} — {{ r.sense_note }}{% endif %}</p>{% endfor %}
+    </details>
+    {% endif %}
+    {% if conf %}
+    <details><summary>혼동 어휘</summary>
+      {% for c in conf %}<p><b>{{ c.word }}</b> · {{ c.meaning }}{% if c.note %} — {{ c.note }}{% endif %}</p>{% endfor %}
+    </details>
+    {% endif %}
+    {% if similar %}
+    <details><summary>철자 유사 어휘</summary><p>{{ similar|join(' · ') }}</p></details>
+    {% endif %}
+    {% if word.mnemonic and (prog and (prog.failures or 0) >= 2) %}
+    <details open><summary>연상 암기</summary><p>{{ word.mnemonic }}</p></details>
+    {% elif prog and (prog.failures or 0) >= 2 %}
+    <details><summary>연상 암기</summary><p>단어의 소리와 뜻을 연결하는 장면을 만들어 떠올려 보세요.</p></details>
+    {% endif %}
+    <form method="post" action="{{ url_for('rate', mid=word.id) }}" id="grade">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <input type="hidden" name="seconds" id="seconds" value="0">
+      <div class="grades">
+        {% for i, n in [(1, '다시'), (2, '어려움'), (3, '보통'), (4, '쉬움')] %}
+        <button type="submit" name="grade" value="{{ i }}"><kbd>{{ i }}</kbd> {{ n }}</button>
+        {% endfor %}
+      </div>
+    </form>
+  </div>
+
+  <div class="row foot">
+    {% if prev_id %}<a href="{{ url_for('learn', id=prev_id) }}">이전 단어</a>{% endif %}
+    <a href="{{ url_for('home') }}">학습 종료</a>
+  </div>
+  <p class="keys muted"><small>단축키: Space 정답 확인 · 1~4 평가</small></p>
+</section>
+<script>
+(() => {
+  const startAt = performance.now();
+  let interrupted = false, newTimerStarted = false;
+  const reveal = document.querySelector('#reveal');
+  const answer = document.querySelector('#answer');
+  const practice = document.querySelector('#practice');
+  const seconds = document.querySelector('#seconds');
+  document.addEventListener('visibilitychange', () => { if (document.hidden) interrupted = true; });
+  if (practice) {
+    practice.addEventListener('click', () => {
+      document.querySelector('#preview').hidden = true;
+      reveal.hidden = false;
+      newTimerStarted = true;
+      interrupted = false;
+      reveal.focus();
+    });
+  }
+  const started = () => practice ? newTimerStarted : true;
+  reveal.addEventListener('click', () => {
+    if (!started()) return;
+    seconds.value = interrupted ? 0 : Math.max(0, (performance.now() - startAt) / 1000).toFixed(2);
+    answer.hidden = false;
+    reveal.hidden = true;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat || e.target.matches('input, textarea, select')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (practice && !document.querySelector('#preview').hidden) practice.click();
+      else if (!reveal.hidden) reveal.click();
+    }
+    if (!answer.hidden && /^[1-4]$/.test(e.key) && !e.target.matches('button')) {
+      const b = document.querySelector('button[value="' + e.key + '"]');
+      if (b) { e.preventDefault(); b.click(); }
+    }
+  });
+})();
+</script>
+{% endblock %}

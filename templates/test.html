@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <div class="row between"><h2>무작위 인출 테스트</h2><small>{{ n }} / {{ total }}</small></div>
+  <p class="muted">단어의 뜻을 입력하세요. 테스트 결과는 학습 기록과 별도로 저장되며 복습 간격에는 영향을 주지 않습니다.</p>
+  <h1 class="word">{{ w.word }}</h1>
+  <form method="post" action="{{ url_for('test_answer') }}" id="tform">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <input type="hidden" name="tok" value="{{ tok }}">
+    <input type="hidden" name="seconds" id="sec" value="0">
+    <label>뜻 <input name="answer" id="answer" required maxlength="200" autocomplete="off" autofocus spellcheck="false"></label>
+    <button type="submit">제출</button>
+  </form>
+  <p class="muted"><small>Enter 제출</small></p>
+</section>
+<script>
+(() => {
+  const t0 = performance.now(), f = document.querySelector('#tform');
+  f.addEventListener('submit', () => {
+    document.querySelector('#sec').value = Math.max(0, (performance.now() - t0) / 1000).toFixed(2);
+  });
+})();
+</script>
+{% endblock %}

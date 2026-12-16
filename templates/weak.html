@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <h1>취약 단어</h1>
+  <p class="muted">실패 횟수가 2회 이상인 단어입니다. 오늘 계획에 재학습 항목으로 추가할 수 있습니다.</p>
+  {% if rows %}
+  <form method="post" action="{{ url_for('weak_start') }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <table>
+      <tr><th>단어</th><th>의미</th><th>실패 횟수</th><th>오늘 계획</th></tr>
+      {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('word', mid=r.id) }}">{{ r.word }}</a></td>
+        <td>{{ r.meaning }}</td>
+        <td>{{ r.failures }}</td>
+        <td>{% if r.id in in_plan %}추가됨{% else %}-{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <button type="submit">오늘 계획에 재학습 추가 (최대 10개)</button>
+  </form>
+  {% else %}
+  <p class="muted">취약 단어가 없습니다.</p>
+  {% endif %}
+</section>
+{% endblock %}

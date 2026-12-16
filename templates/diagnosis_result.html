@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <h1>초기 진단 결과</h1>
+  <p>종합 수준 <b>{{ overall }}</b> / 5</p>
+  <table>
+    <tr>{% for k, label in labels.items() %}<th>{{ label }}</th>{% endfor %}</tr>
+    <tr>{% for k in labels %}<td>{{ levels[k] }} / 5</td>{% endfor %}</tr>
+  </table>
+  <p class="muted">수준은 영역별 문항 정오에 따라 추정한 값이며 표준화된 진단은 아닙니다.</p>
+  <a class="button" href="{{ url_for('home') }}">학습 시작</a>
+</section>
+{% endblock %}

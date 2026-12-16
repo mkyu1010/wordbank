@@ -1,21 +1,51 @@
-word,meaning,example,category,level
-abandon,버리다,They abandoned the plan.,행동,2
-abandon,포기하다,Do not abandon hope.,행동,2
-reinforce,강화하다,Practice reinforces memory.,변화,3
-enhance,향상시키다,Reading enhances vocabulary.,변화,3
-improve,개선하다,We improved the design.,변화,1
-mitigate,완화하다,Trees mitigate heat.,변화,4
-alleviate,완화하다,Rest alleviates fatigue.,변화,4
-affect,영향을 미치다,Weather affects travel.,영향,2
-effect,효과,The effect was immediate.,영향,2
-infer,추론하다,We infer meaning from context.,사고,3
-imply,암시하다,Her words imply doubt.,사고,3
-deduce,연역하다,We deduce the result.,사고,4
-pervasive,널리 퍼진,The influence is pervasive.,상태,5
-subtle,미묘한,There is a subtle difference.,상태,4
-stand out,눈에 띄다,The blue sign stands out.,표현,2
-account for,설명하다,This accounts for the change.,표현,3
-account for,차지하다,Exports account for half of sales.,표현,3
-resilient,회복력이 있는,The system is resilient.,상태,4
-coherent,일관성 있는,Her argument is coherent.,사고,4
-ubiquitous,어디에나 있는,Smartphones are ubiquitous.,상태,5
+word,meaning,example,translation,category,level
+abandon,버리다,They abandoned the plan.,그들은 계획을 버렸다.,행동,2
+abandon,포기하다,Do not abandon hope.,희망을 포기하지 마라.,행동,2
+reinforce,강화하다,Practice reinforces memory.,연습은 기억을 강화한다.,변화,3
+enhance,향상시키다,Reading enhances vocabulary.,독서는 어휘력을 향상시킨다.,변화,3
+improve,개선하다,We improved the design.,우리는 설계를 개선했다.,변화,1
+mitigate,완화하다,Trees mitigate heat.,나무는 열기를 완화한다.,변화,4
+alleviate,완화하다,Rest alleviates fatigue.,휴식은 피로를 완화한다.,변화,4
+affect,영향을 미치다,Weather affects travel.,날씨는 여행에 영향을 미친다.,영향,2
+effect,효과,The effect was immediate.,효과는 즉각적이었다.,영향,2
+infer,추론하다,We infer meaning from context.,우리는 문맥에서 의미를 추론한다.,사고,3
+imply,암시하다,Her words imply doubt.,그녀의 말은 의심을 암시한다.,사고,3
+deduce,연역하다,We deduce the result.,우리는 결과를 연역한다.,사고,4
+pervasive,널리 퍼진,The influence is pervasive.,그 영향은 널리 퍼져 있다.,상태,5
+subtle,미묘한,There is a subtle difference.,미묘한 차이가 있다.,상태,4
+stand out,눈에 띄다,The blue sign stands out.,파란 표지판이 눈에 띈다.,표현,2
+account for,설명하다,This accounts for the change.,이것은 변화를 설명한다.,표현,3
+account for,차지하다,Exports account for half of sales.,수출은 매출의 절반을 차지한다.,표현,3
+resilient,회복력이 있는,The system is resilient.,그 시스템은 회복력이 있다.,상태,4
+coherent,일관성 있는,Her argument is coherent.,그녀의 주장은 일관성이 있다.,사고,4
+ubiquitous,어디에나 있는,Smartphones are ubiquitous.,스마트폰은 어디에나 있다.,상태,5
+accurate,정확한,The report is accurate.,보고서는 정확하다.,상태,2
+precise,정밀한,We need precise measurements.,정밀한 측정이 필요하다.,상태,3
+ambiguous,모호한,The instruction is ambiguous.,지시가 모호하다.,상태,4
+explicit,명시적인,The rules are explicit.,규칙은 명시적이다.,상태,4
+allocate,할당하다,We allocate time to reading.,우리는 독서에 시간을 할당한다.,행동,4
+obtain,얻다,They obtained permission.,그들은 허가를 얻었다.,행동,2
+retain,유지하다,The material retains heat.,그 물질은 열을 유지한다.,행동,3
+acquire,습득하다,Children acquire language.,아이들은 언어를 습득한다.,행동,3
+assess,평가하다,Teachers assess progress.,교사는 진전을 평가한다.,사고,3
+evaluate,평가하다,We evaluate the results.,우리는 결과를 평가한다.,사고,3
+justify,정당화하다,Can you justify the decision?,그 결정을 정당화할 수 있니?,사고,4
+verify,검증하다,Please verify the data.,자료를 검증해 주세요.,사고,3
+consequence,결과,Every choice has a consequence.,모든 선택에는 결과가 있다.,영향,3
+contribute,기여하다,Everyone can contribute.,모두가 기여할 수 있다.,영향,2
+derive,도출하다,We derive the formula.,우리는 공식을 도출한다.,사고,4
+inevitable,불가피한,Change is inevitable.,변화는 불가피하다.,상태,4
+plausible,그럴듯한,That explanation is plausible.,그 설명은 그럴듯하다.,상태,5
+arbitrary,자의적인,The choice was arbitrary.,선택은 자의적이었다.,상태,5
+meticulous,꼼꼼한,She keeps meticulous records.,그녀는 꼼꼼하게 기록한다.,상태,5
+read,읽다,I read books.,나는 책을 읽는다.,행동,1
+choose,선택하다,Choose a topic.,주제를 선택해라.,행동,1
+explain,설명하다,Explain your answer.,답을 설명해라.,사고,1
+increase,증가하다,Prices increase.,가격이 증가한다.,변화,1
+reduce,줄이다,We reduce waste.,우리는 낭비를 줄인다.,변화,1
+carry out,수행하다,They carry out experiments.,그들은 실험을 수행한다.,표현,3
+put off,미루다,Do not put off the task.,과제를 미루지 마라.,표현,2
+come across,우연히 발견하다,I came across an old letter.,나는 우연히 오래된 편지를 발견했다.,표현,3
+rule out,배제하다,We cannot rule out errors.,우리는 오류를 배제할 수 없다.,표현,4
+substantial,상당한,We made substantial progress.,우리는 상당한 진전을 이루었다.,상태,4
+substantial,실질적인,There is no substantial difference.,실질적인 차이는 없다.,상태,4

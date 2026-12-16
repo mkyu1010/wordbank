@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <h1>인출 테스트 결과</h1>
+  <p class="big">{{ ok }} / {{ total }}</p>
+  <p class="muted">정답률 {{ '%.0f'|format(ok / total * 100 if total else 0) }}%</p>
+  <a class="button" href="{{ url_for('home') }}">홈으로</a>
+  <a class="button secondary" href="{{ url_for('test_start') }}">다시 테스트</a>
+</section>
+{% endblock %}

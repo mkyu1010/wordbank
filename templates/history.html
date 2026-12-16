@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <h1>학습 기록</h1>
+  {% if days %}
+  <table>
+    <tr><th>날짜</th><th>학습 항목</th><th>자기평가 성공</th><th>수정된 기록</th><th></th></tr>
+    {% for r in days %}
+    <tr><td>{{ r.day }}</td><td>{{ r.n }}</td><td>{{ r.ok or 0 }}</td><td>{{ r.ed or 0 }}</td><td><a href="{{ url_for('history', day=r.day) }}">{% if r.day == day %}닫기{% else %}보기{% endif %}</a></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">학습 기록이 없습니다.</p>{% endif %}
+</section>
+
+{% if day %}
+<section>
+  <h2>{{ day }} 학습 기록</h2>
+  {% if logs %}
+  <table>
+    <tr><th>단어</th><th>의미</th><th>평가</th><th>구분</th><th>수정</th><th></th></tr>
+    {% for r in logs %}
+    <tr>
+      <td><a href="{{ url_for('word', mid=r.meaning_id) }}">{{ r.word }}</a></td>
+      <td>{{ r.meaning }}</td>
+      <td>{{ labels[r.g] }}</td>
+      <td>{{ '재학습' if r.kind == 'relearn' else '학습' }}</td>
+      <td>{% if r.edited %}수정됨{% endif %}</td>
+      <td>{% if r.editable %}<a href="{{ url_for('edit_log', lid=r.id) }}">평가 수정</a>{% else %}<small class="muted">이후 기록 있음</small>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">기록이 없습니다.</p>{% endif %}
+</section>
+{% endif %}
+
+<section>
+  <h2>인출 테스트 기록</h2>
+  {% if tests %}
+  <table>
+    <tr><th>날짜</th><th>문항</th><th>정답</th><th>정답률</th></tr>
+    {% for r in tests %}<tr><td>{{ r.day }}</td><td>{{ r.n }}</td><td>{{ r.ok or 0 }}</td><td>{{ '%.0f'|format((r.ok or 0) / r.n * 100) }}%</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">인출 테스트 기록이 없습니다.</p>{% endif %}
+</section>
+{% endblock %}

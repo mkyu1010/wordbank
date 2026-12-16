@@ -1,1 +1,77 @@
-{% extends 'base.html' %}{% block content %}<div class="hero"><p>PERSONAL LEARNING SPACE</p><h1>{{user.name}}의 단어은행</h1><p>오늘도 기억을 한 단계 더 단단하게.</p><a class="button" href="/learn">학습 시작</a></div><div class="stats"><section><small>복습 예정</small><h2>{{rows|selectattr('due','number')|selectattr('due','le',now)|list|length}}</h2></section><section><small>전체 의미</small><h2>{{rows|length}}</h2></section><section><small>최근 학습 기록</small><h2>{{logs|length}}</h2></section></div><section><h2>단어 목록</h2><table><thead><tr><th>단어</th><th>의미</th><th>분류</th><th>상태</th></tr></thead><tbody>{% for r in rows %}<tr><td><a href="/learn?id={{r.id}}">{{r.word}}</a></td><td>{{r.meaning}}</td><td>{{r.category}}</td><td>{{'신규' if r.due is none else ('복습 필요' if r.due<=now else '학습 완료')}}</td></tr>{% endfor %}</tbody></table></section><div class="stats"><section><h2>단어장 만들기</h2><form method="post" action="/books"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="name" placeholder="단어장 이름" required><button>생성</button></form><p>{% for b in books %}{{b.name}} · {% endfor %}</p></section><section><h2>단어 추가</h2>{% if books %}<form method="post" action="/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{session.csrf}}"><select name="book">{% for b in books %}<option value="{{b.id}}">{{b.name}}</option>{% endfor %}</select><input name="word" placeholder="영어 단어"><input name="meaning" placeholder="뜻"><input name="example" placeholder="예문"><input name="category" placeholder="의미 분류"><label>또는 CSV<input type="file" name="csv" accept=".csv"></label><button>추가</button></form>{% else %}<p>먼저 단어장을 생성하세요.</p>{% endif %}</section></div><section><h2>알고리즘 설정</h2><form method="post" action="/settings"><input type="hidden" name="csrf" value="{{session.csrf}}"><label><input type="checkbox" name="adaptive" {% if user.adaptive %}checked{% endif %}> 인출 시간 보정 사용</label><button>저장</button></form><h3>최근 복습 간격 비교 (일)</h3><table><tr><th>평가</th><th>인출 시간</th><th>FSRS</th><th>보정 계수</th><th>실제 간격</th></tr>{% for l in logs %}<tr><td>{{l.g}}</td><td>{{'%.1f'|format(l.seconds)}}초</td><td>{{'%.3f'|format(l.base)}}</td><td>{{'%.3f'|format(l.factor)}}</td><td>{{'%.3f'|format(l.interval)}}</td></tr>{% endfor %}</table></section>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <div class="row between">
+    <h1>오늘의 학습</h1>
+    <span class="muted">{{ done }} / {{ total }} 완료</span>
+  </div>
+  <progress max="{{ total or 1 }}" value="{{ done }}"></progress>
+  <div class="metrics">
+    <div><small>복습</small><strong>{{ counts['복습'] }}</strong></div>
+    <div><small>재학습</small><strong>{{ counts['재학습'] }}</strong></div>
+    <div><small>신규</small><strong>{{ counts['신규'] }}</strong></div>
+    <div><small>목표 시간</small><strong>{{ g.user.minutes }}분</strong></div>
+  </div>
+  {% if done < total %}
+    <a class="button" href="{{ url_for('learn') }}">{% if done %}이어서 학습{% else %}학습 시작{% endif %}</a>
+  {% else %}
+    <p class="done">오늘 계획한 학습을 마쳤습니다.</p>
+  {% endif %}
+</section>
+
+<section>
+  <div class="row between"><h2>진단 수준</h2><span class="muted">종합 수준 {{ g.user.level }} / 5</span></div>
+  <table class="levels">
+    <tr>{% for k in domain_keys %}<th>{{ labels[k] }}</th>{% endfor %}</tr>
+    <tr>{% for k in domain_keys %}<td>{{ levels.get(k, '-') }} / 5</td>{% endfor %}</tr>
+  </table>
+</section>
+
+<section>
+  <div class="row between"><h2>학습 현황</h2></div>
+  <div class="metrics">
+    <div><small>학습 중인 단어</small><strong>{{ stats.learned }}</strong></div>
+    <div><small>취약 단어</small><strong>{{ stats.weak }}</strong></div>
+    <div><small>다음 복습</small><strong class="rel" data-at="{{ nxt if nxt else '' }}">{{ '' }}</strong></div>
+  </div>
+</section>
+
+<section>
+  <h2>학습 기록</h2>
+  {% if history %}
+  <table>
+    <tr><th>날짜</th><th>학습 항목</th><th>자기평가 성공률</th><th></th></tr>
+    {% for r in history %}
+    <tr><td>{{ r.day }}</td><td>{{ r.n }}</td><td>{{ '%.0f'|format((r.accuracy or 0) * 100) }}%</td><td><a href="{{ url_for('history', day=r.day) }}">보기</a></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">학습 기록이 없습니다.</p>{% endif %}
+</section>
+
+<section>
+  <h2>설정</h2>
+  <form action="{{ url_for('settings') }}" method="post" class="inline-form">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label class="compact">하루 학습 시간
+      <input type="number" name="minutes" min="10" max="60" step="5" value="{{ g.user.minutes }}" required>
+    </label>
+    <label class="check"><input type="checkbox" name="adaptive" {% if g.user.adaptive %}checked{% endif %}> 인출 시간 보정 사용</label>
+    <button type="submit">저장</button>
+  </form>
+  <hr>
+  <h3>연구용 데이터 내보내기</h3>
+  <p><a href="{{ url_for('export_research') }}">연구용 CSV 내보내기 (학습 기록)</a> · <a href="{{ url_for('export_tests') }}">인출 테스트 기록 CSV</a></p>
+</section>
+<script>
+(() => {
+  const el = document.querySelector('.rel');
+  if (!el || !el.dataset.at) return;
+  const at = Number(el.dataset.at) * 1000, now = Date.now();
+  if (!isFinite(at)) return;
+  const d = Math.round((at - now) / 86400000);
+  if (at <= now) el.textContent = '지금';
+  else if (d <= 1) el.textContent = '오늘 또는 내일';
+  else el.textContent = d + '일 후';
+})();
+</script>
+{% endblock %}

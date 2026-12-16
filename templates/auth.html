@@ -1,1 +1,25 @@
-{% extends 'base.html' %}{% block content %}<section class="auth"><h1>기억을 쌓는 단어은행</h1><p>나만의 속도로, 오래 기억하는 영어 학습.</p><form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label>사용자 이름<input name="name" required maxlength="40"></label><label>비밀번호<input type="password" name="password" required minlength="8"></label><button name="mode" value="login">로그인</button> <button name="mode" value="register" class="secondary">회원가입</button></form></section>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="study">
+  <h1>로그인 / 회원가입</h1>
+  <form method="post" action="{{ url_for('auth') }}" autocomplete="on">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>사용자 이름
+      <input name="name" required maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false">
+    </label>
+    <label>비밀번호 (8자 이상)
+      <input type="password" name="password" required minlength="8" maxlength="128" autocomplete="current-password">
+    </label>
+    <label>하루 학습 시간 (회원가입 시)
+      <select name="minutes">
+        {% for n in [10, 20, 30, 40, 50, 60] %}<option value="{{ n }}" {% if n == 30 %}selected{% endif %}>{{ n }}분</option>{% endfor %}
+      </select>
+    </label>
+    <div class="actions">
+      <button type="submit" name="mode" value="login">로그인</button>
+      <button type="submit" name="mode" value="register" class="secondary">회원가입</button>
+    </div>
+  </form>
+  <p class="hint">회원가입 후 초기 진단(5분 이내, 영역별 3문항)을 마쳐야 학습을 시작할 수 있습니다.</p>
+</section>
+{% endblock %}
